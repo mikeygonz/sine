@@ -83,7 +83,7 @@ header {
   position: fixed;
   top: calc(20px + env(safe-area-inset-top));
   left: calc(24px + env(safe-area-inset-left));
-  right: 108px;
+  right: calc(24px + env(safe-area-inset-right));
   pointer-events: none;
 }
 .gh {
@@ -103,10 +103,10 @@ header {
   width: 18px;
   height: 18px;
 }
-.theme {
+.theme,
+.share {
   position: fixed;
   top: calc(8px + env(safe-area-inset-top));
-  right: calc(56px + env(safe-area-inset-right));
   width: 44px;
   height: 44px;
   display: grid;
@@ -115,9 +115,43 @@ header {
   color: var(--muted);
   transition: color 0.15s;
 }
-.theme svg {
+.theme {
+  right: calc(56px + env(safe-area-inset-right));
+}
+.share {
+  right: calc(100px + env(safe-area-inset-right));
+}
+.theme svg,
+.share svg {
+  grid-area: 1 / 1;
   width: 18px;
   height: 18px;
+}
+.share svg {
+  transition:
+    opacity 0.18s cubic-bezier(0.23, 1, 0.32, 1),
+    transform 0.18s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.share .check,
+.share.copied .link {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.share.copied {
+  color: var(--ink);
+}
+.share.copied .check {
+  opacity: 1;
+  transform: none;
+}
+.shared {
+  position: fixed;
+  top: calc(20px + env(safe-area-inset-top));
+  right: calc(148px + env(safe-area-inset-right));
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--muted);
+  pointer-events: none;
 }
 .theme .sun {
   display: none;
@@ -130,7 +164,8 @@ header {
 }
 @media (hover: hover) {
   .gh:hover,
-  .theme:hover {
+  .theme:hover,
+  .share:hover {
     color: var(--ink);
   }
 }
@@ -194,6 +229,13 @@ header p {
 .ask input:focus-visible {
   outline: none;
   background: var(--chip);
+}
+.ask {
+  transition: opacity 0.2s ease-out;
+}
+.ask.waiting {
+  opacity: 0;
+  visibility: hidden;
 }
 .status {
   font-family: "Geist Mono", ui-monospace, monospace;
@@ -547,6 +589,10 @@ input[type="range"]::-moz-range-thumb {
 }
 .tuner {
   padding: 6px 12px 8px;
+  max-height: calc(100dvh - var(--bar-h, 108px) - 40px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 .tuner label,
 .tuner .t {
@@ -719,6 +765,34 @@ input[type="range"]:focus-visible::-webkit-slider-thumb {
   }
   .pop {
     width: 100%;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  header p {
+    display: none;
+  }
+  .bar {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-height: 480px) and (min-width: 800px) {
+  .bar {
+    width: calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    flex-direction: row;
+  }
+  .ask {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .ask input {
+    text-overflow: ellipsis;
+  }
+  .row {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .out {
+    min-width: 0;
   }
 }
 /* the smallest phones: give the placeholder the room to show in full */

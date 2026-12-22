@@ -4,6 +4,7 @@
     TAU = Math.PI * 2;
   const BASE = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 48, 64, 96, 128, 255, 512, 1000];
   const DRAW_PCT = 95; // a hand drawing starts at the fewest waves that match it this closely
+  const PRESET_PCT = 97;
   const DRAW_N = 255; // prompt drawings form at this many waves; at 5 they read as a blob
   const cv = document.getElementById("c"),
     ctx = cv.getContext("2d");
@@ -245,7 +246,8 @@
     setN();
   }
   let morphDur = 700;
-  function pick(name) {
+  function pick(name, keepLink) {
+    if (!keepLink) dropLink();
     shapeName = name;
     cueOff();
     segBtns.forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.s === name)));
@@ -291,6 +293,7 @@
     cv.height = Math.round(H * DPR);
     const hb = header.getBoundingClientRect(),
       bb = bar.getBoundingClientRect();
+    bar.style.setProperty("--bar-h", bb.height + "px");
     const pad = 24,
       top = hb.bottom + 16,
       bottom = bb.top - 16,
@@ -303,7 +306,7 @@
     // A portrait screen, or a portrait window, always stacks.
     if (!portrait() && W > H && sw > sh * 1.15) {
       const bw = Math.min(sw * 0.42, sh * 1.1);
-      const R = Math.min(bw, sh) * 0.42;
+      const R = Math.min(bw, sh) * (H < 480 ? 0.47 : 0.42);
       const cy = top + sh / 2;
       L = { R, cx: left + bw / 2, cy, w0: left + bw / 2 + R * 1.18 + 40, w1: right, wy: cy, A: R, side: true };
     } else {
@@ -335,7 +338,7 @@
 
   // ---------- draw ----------
   const ARMS = 160;
-  const pal = { ink: "", cue: "", ghost: "", axis: "", bg: "" };
+  const pal = { inkRgb: [], bgRgb: [], ink: "", cue: "", ghost: "", axis: "", bg: "" };
   const themeBtn = document.getElementById("theme");
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   function readPalette() {
@@ -346,7 +349,17 @@
     pal.ghost = v("--ghost");
     pal.axis = v("--axis");
     pal.bg = v("--bg");
+    pal.inkRgb = pal.ink.split(",").map(Number);
+    pal.bgRgb = v("--bg-rgb").split(" ").map(Number);
     dirty = true;
+  }
+  const inkOver = (a) => `rgb(${pal.inkRgb.map((c, i) => Math.round(pal.bgRgb[i] + (c - pal.bgRgb[i]) * a))})`;
+  function savedTheme() {
+    try {
+      return localStorage.getItem("sine-theme");
+    } catch (_) {
+      return null;
+    }
   }
   function setTheme(next, save) {
     document.documentElement.setAttribute("data-theme", next);
@@ -363,12 +376,17 @@
   themeBtn.addEventListener("click", () => {
     setTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light", true);
   });
+  if (window.self === window.top)
+    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (e) => {
+      if (!savedTheme()) setTheme(e.matches ? "dark" : "light", false);
+    });
   let stroke = null,
     cursor = null;
   // "Draw here": on first load, a faint pen loops beside the words under the shape, until the
   // first stroke, preset, saved shape or prompt. Reduced motion shows the words alone.
   let cueOn = true,
-    cueA = 0;
+    cueA = 0,
+    cueText = "Draw here";
   const cueOff = () => (cueOn = false);
   function cue() {
     const { R, cy } = L,
@@ -377,11 +395,11 @@
     const y = Math.min(L.side ? cy + R + 26 : cy + R * 0.82 + 34, bar.getBoundingClientRect().top - 24);
     ctx.font = "13px Geist, ui-sans-serif, system-ui, sans-serif";
     ctx.textBaseline = "middle";
-    const tw = ctx.measureText("Draw here").width,
+    const tw = ctx.measureText(cueText).width,
       lw = RM ? 0 : 30,
       x0 = cx - (lw + tw) / 2;
     ctx.fillStyle = `rgba(${pal.cue},${cueA})`;
-    ctx.fillText("Draw here", x0 + lw, y);
+    ctx.fillText(cueText, x0 + lw, y);
     if (RM) return;
     // a figure eight, with a tail that fades behind the pen
     const th = (clock / 2400) * TAU,
@@ -473,11 +491,11 @@
     const CH = 36,
       per = Math.max(8, Math.ceil((S * tail) / CH));
     ctx.lineWidth = 1.75;
-    for (let c = 0; c < CH; c++) {
+    for (let c = CH - 1; c >= 0; c--) {
       const u0 = t - (tail * (c + 1)) / CH,
         u1 = t - (tail * c) / CH,
         a = RM ? 1 : 0.12 + 0.88 * Math.pow(1 - c / CH, 1.4);
-      ctx.strokeStyle = `rgba(${pal.ink},${a})`;
+      ctx.strokeStyle = inkOver(a);
       ctx.beginPath();
       for (let k = 0; k <= per; k++) {
         const p = at(u0 + ((u1 - u0) * k) / per);
@@ -545,9 +563,9 @@
       const segs = 24,
         m = Math.ceil(n / segs);
       ctx.lineWidth = 1.5;
-      for (let c = 0; c < segs; c++) {
+      for (let c = segs - 1; c >= 0; c--) {
         const a = RM ? 1 : 0.15 + 0.85 * (1 - c / segs);
-        ctx.strokeStyle = `rgba(${pal.ink},${a})`;
+        ctx.strokeStyle = inkOver(a);
         ctx.beginPath();
         for (let k = 0; k <= m; k++) {
           const v = ((c + k / m) / segs) * len;
@@ -607,6 +625,7 @@
     let len = 0;
     for (let i = 1; i < s.length; i++) len += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]);
     if (s.length < 6 || len < 60) return;
+    promptStop();
     const nz = normalize(resample(s, M));
     pick("yours");
     load(nz.pts, { fresh: true, raw: { cx: nz.cx, cy: nz.cy, r: nz.r } });
@@ -625,8 +644,15 @@
   segBtns.forEach((b) =>
     b.addEventListener("click", () => {
       const n = b.dataset.s;
+      promptStop();
       pick(n);
       load(SHAPES[n](), { morph: true });
+      const i = stepFor(PRESET_PCT);
+      if (i > +slider.value) {
+        slider.value = String(i);
+        N = steps[i];
+        setN();
+      }
     }),
   );
   slider.addEventListener("input", () => {
@@ -636,7 +662,8 @@
 
   // ---------- prompt: stream points from /api/draw and morph as they arrive ----------
   let job = 0,
-    live = null;
+    live = null,
+    request = null;
   function status(text, busy) {
     statusEl.textContent = text || "";
     ask.classList.toggle("busy", !!busy);
@@ -652,6 +679,14 @@
     live = { id: ++job, buf: "", pts: [], last: 0, text, fresh: true };
     go.disabled = true;
     status("drawing", true);
+  }
+  function promptStop() {
+    if (!live) return;
+    job++;
+    live = null;
+    request?.abort();
+    status("");
+    go.disabled = !q.value.trim();
   }
   function promptFeed(chunk) {
     if (!live) return;
@@ -710,11 +745,13 @@
     q.blur();
     promptStart(text);
     const id = job;
+    request = new AbortController();
     try {
       const r = await fetch("/api/draw", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ prompt: text }),
+        signal: request.signal,
       });
       if (!r.ok || !r.body) {
         promptEnd(r.status === 429 ? "limit" : "fail");
@@ -856,6 +893,7 @@
     } else if (item) {
       const x = shapes.find((x) => x.id === item.dataset.id);
       if (!x) return;
+      promptStop();
       pick(null);
       showing = x.id;
       const i = steps.indexOf(x.n);
@@ -880,6 +918,120 @@
     const d = e.target.closest(".del");
     if (d) disarm(d);
   });
+
+  // ---------- share links ----------
+  const LINK = "#d=",
+    LINK_VERSION = 1,
+    LINK_MAX_PTS = 300,
+    GRID = 4095;
+  const shareBtn = document.getElementById("share"),
+    sharedEl = document.getElementById("shared");
+  function simplify(pts, tolerance) {
+    const kept = new Uint8Array(pts.length),
+      far = Math.floor(pts.length / 2),
+      spans = [
+        [0, far],
+        [far, pts.length - 1],
+      ];
+    kept[0] = kept[far] = kept[pts.length - 1] = 1;
+    while (spans.length) {
+      const [a, b] = spans.pop(),
+        dx = pts[b][0] - pts[a][0],
+        dy = pts[b][1] - pts[a][1],
+        len2 = dx * dx + dy * dy || 1e-12;
+      let worst = tolerance,
+        split = -1;
+      for (let i = a + 1; i < b; i++) {
+        const px = pts[i][0] - pts[a][0],
+          py = pts[i][1] - pts[a][1],
+          u = Math.max(0, Math.min(1, (px * dx + py * dy) / len2)),
+          d = Math.hypot(px - u * dx, py - u * dy);
+        if (d > worst) {
+          worst = d;
+          split = i;
+        }
+      }
+      if (split < 0) continue;
+      kept[split] = 1;
+      spans.push([a, split], [split, b]);
+    }
+    return pts.filter((_, i) => kept[i]);
+  }
+  function encodeShape(pts, step) {
+    let tolerance = 0.003,
+      key = simplify(pts, tolerance);
+    while (key.length > LINK_MAX_PTS) key = simplify(pts, (tolerance *= 1.4));
+    const bytes = [LINK_VERSION, step];
+    for (const p of key) {
+      const [x, y] = p.map((v) => Math.round(((Math.max(-1, Math.min(1, v)) + 1) / 2) * GRID));
+      bytes.push(x >> 4, ((x & 15) << 4) | (y >> 8), y & 255);
+    }
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeShape(text) {
+    let raw;
+    try {
+      raw = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
+    } catch (_) {
+      return null;
+    }
+    const b = Uint8Array.from(raw, (c) => c.charCodeAt(0)),
+      count = (b.length - 2) / 3;
+    if (b[0] !== LINK_VERSION || b[1] >= steps.length) return null;
+    if (!Number.isInteger(count) || count < 3 || count > LINK_MAX_PTS) return null;
+    const pts = [];
+    for (let i = 2; i < b.length; i += 3)
+      pts.push([
+        (((b[i] << 4) | (b[i + 1] >> 4)) / GRID) * 2 - 1,
+        ((((b[i + 1] & 15) << 8) | b[i + 2]) / GRID) * 2 - 1,
+      ]);
+    const spread = Math.max(...pts.map((p) => Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1])));
+    return spread < 0.05 ? null : { pts, step: b[1] };
+  }
+  function dropLink() {
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  }
+  function openLink() {
+    const found = location.hash.startsWith(LINK) && decodeShape(location.hash.slice(LINK.length));
+    if (!found) return false;
+    promptStop();
+    pick("yours", true);
+    slider.value = String(found.step);
+    N = steps[found.step];
+    load(poly(found.pts), { fresh: true });
+    drew(target, "Drawing");
+    cueOn = true;
+    cueText = "Draw your own";
+    return true;
+  }
+  let sharedT = 0;
+  function shareNote(text, ok) {
+    clearTimeout(sharedT);
+    shareBtn.classList.toggle("copied", ok);
+    sharedEl.textContent = text;
+    sharedT = setTimeout(() => {
+      shareBtn.classList.remove("copied");
+      sharedEl.textContent = "";
+    }, 1800);
+  }
+  shareBtn.addEventListener("click", async () => {
+    const url = location.origin + location.pathname + LINK + encodeShape(target, +slider.value);
+    if (coarse.matches && navigator.share) {
+      try {
+        await navigator.share({ title: "Sine", url });
+        return;
+      } catch (e) {
+        if (e.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      shareNote("Link copied", true);
+    } catch (_) {
+      shareNote("Couldn’t copy", false);
+    }
+  });
+  addEventListener("hashchange", openLink);
 
   // ---------- sound ----------
   // The tone is the wave on screen: the y component of the current Fourier
@@ -1358,23 +1510,24 @@
     hinted = false;
     armHint();
   });
-  // The prompt box needs /api/draw (see README). Ask once, briefly, so the layout settles before
-  // the first frame; without the endpoint the app works the same, minus the prompt.
   const probe = new AbortController();
-  setTimeout(() => probe.abort(), 800);
+  setTimeout(() => probe.abort(), 5000);
   fetch("/api/draw", { signal: probe.signal })
     .then((r) => (r.ok ? r.json() : null))
     .catch(() => null)
     .then((v) => {
+      ask.classList.remove("waiting");
       ask.hidden = !(v && v.ok);
-      start();
+      if (ask.hidden) relayout();
     });
   function start() {
-    setTheme(document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark", false);
+    setTheme(document.documentElement.getAttribute("data-theme"), false);
     layout();
     slider.style.setProperty("--p", "0%");
-    load(SHAPES.star(), { fresh: true });
-    renderSaved();
+    if (!openLink()) {
+      load(SHAPES.star(), { fresh: true });
+      renderSaved();
+    }
     let last = performance.now();
     function loop(now) {
       const dt = Math.min(50, now - last);
@@ -1385,4 +1538,5 @@
     }
     requestAnimationFrame(loop);
   }
+  start();
 })();

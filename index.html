@@ -1,17 +1,21 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#fafafa" />
     <script>
       (function () {
-        var t = "dark";
+        var saved = null,
+          root = document.documentElement;
         try {
-          if (localStorage.getItem("sine-theme") === "light") t = "light";
+          saved = localStorage.getItem("sine-theme");
         } catch (e) {}
-        document.documentElement.setAttribute("data-theme", t);
-        if (t === "light") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#fafafa");
+        var embedded = window.self !== window.top,
+          systemDark = !embedded && matchMedia("(prefers-color-scheme: dark)").matches,
+          theme = saved === "light" || saved === "dark" ? saved : systemDark ? "dark" : "light";
+        root.setAttribute("data-theme", theme);
+        if (theme === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#111111");
       })();
     </script>
     <title>Sine</title>
@@ -43,7 +47,7 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <canvas id="c" aria-label="Drawing area. Draw a shape and it is rebuilt from sine waves."></canvas>
+    <canvas id="c" role="img" aria-label="Drawing area. Draw a shape and it is rebuilt from sine waves."></canvas>
     <header>
       <h1>Sine</h1>
       <p>Draw a shape. Hear its Fourier series.</p>
@@ -60,7 +64,7 @@
         />
       </svg>
     </a>
-    <button type="button" class="theme" id="theme" aria-label="Light mode" title="Light mode">
+    <button type="button" class="theme" id="theme" aria-label="Dark mode" title="Dark mode">
       <svg
         class="sun"
         viewBox="0 0 24 24"
@@ -87,8 +91,35 @@
         <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" />
       </svg>
     </button>
+    <button type="button" class="share" id="share" aria-label="Share this shape" title="Share this shape">
+      <svg
+        class="link"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+      </svg>
+      <svg
+        class="check"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m5 12.5 4.5 4.5L19 7.5" />
+      </svg>
+    </button>
+    <span class="shared" id="shared" role="status" aria-live="polite"></span>
     <div class="bar" role="toolbar" aria-label="Controls">
-      <form class="ask" id="ask" autocomplete="off" hidden>
+      <form class="ask waiting" id="ask" autocomplete="off">
         <input
           id="q"
           name="q"

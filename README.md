@@ -10,7 +10,7 @@ It is a static page with no build step and no dependencies.
 npx serve .
 ```
 
-Or open it with any static server. Shapes you save stay in your browser's local storage.
+Or open it with any static server. Shapes you save stay in your browser's local storage. The share button puts the whole shape in the link itself, so nothing is stored on a server.
 
 ## Draw from text (optional)
 
