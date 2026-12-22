@@ -1,6 +1,6 @@
 # Share image
 
-`og.png` (1200x630, 8-bit grayscale) is one still from the share video's engine: Sine's circles have
+`og.png` (1200x630, 8-bit grayscale) is one still, in dark mode, from the share video's engine: Sine's circles have
 just finished writing "sine", with a sine wave under it. Same patch as the video
 (`../og-video/patch.py`); `still.py` renders the hold pose only, with capture-only hooks:
 
@@ -19,4 +19,4 @@ python3 tools/og-image/still.py . /tmp/og.png \
 python3 -c "from PIL import Image; Image.open('/tmp/og.png').convert('L').save('og.png', optimize=True)"
 ```
 
-`index.html` points at `og.png?v=2` so cached link previews pick up the new image.
+`index.html` points at `og.png?v=3` so cached link previews pick up the new image.
