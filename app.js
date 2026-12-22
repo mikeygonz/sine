@@ -354,13 +354,6 @@
     dirty = true;
   }
   const inkOver = (a) => `rgb(${pal.inkRgb.map((c, i) => Math.round(pal.bgRgb[i] + (c - pal.bgRgb[i]) * a))})`;
-  function savedTheme() {
-    try {
-      return localStorage.getItem("sine-theme");
-    } catch (_) {
-      return null;
-    }
-  }
   function setTheme(next, save) {
     document.documentElement.setAttribute("data-theme", next);
     if (save)
@@ -376,10 +369,6 @@
   themeBtn.addEventListener("click", () => {
     setTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light", true);
   });
-  if (window.self === window.top)
-    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (e) => {
-      if (!savedTheme()) setTheme(e.matches ? "dark" : "light", false);
-    });
   let stroke = null,
     cursor = null;
   // "Draw here": on first load, a faint pen loops beside the words under the shape, until the
