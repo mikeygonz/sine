@@ -34,8 +34,9 @@ with sync_playwright() as p:
     pg.add_init_script("window.requestAnimationFrame = () => 0; window.__og = { ghost: false, arms: %d, hist: %s, dpr: %r, still: true, armA: %r };"
                        % (C.get('arms', 10), 'true' if hist else 'false', DPR, C.get('armA', 0.38)))
     pg.route('**/app.js', lambda r: r.fulfill(path=hooked, content_type='text/javascript'))
+    pg.route('**/api/draw', lambda r: r.fulfill(json={'ok': True}))
     pg.goto('http://127.0.0.1:%d/' % srv.server_address[1])
-    pg.add_style_tag(content='header,.bar,.gh{display:none!important}')
+    pg.add_style_tag(content='header,.bar,.gh,.theme,.share,.shared{display:none!important}')
     pg.wait_for_function('!!(window.__og && window.__og.setup)')
     pg.evaluate('(u) => { __og.ue = u; }', U_E)
     pg.evaluate('([p,n,l,d]) => __og.setup(p,n,l,d)', [word, C.get('n', 255), LAY, dot])

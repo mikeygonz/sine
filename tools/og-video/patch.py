@@ -8,18 +8,16 @@ def sub(a, b):
     assert src.count(a) == 1, a
     src = src.replace(a, b)
 O = "window.__og"
-sub('ctx.strokeStyle = "#e2e2e2";', 'ctx.strokeStyle = %s.ghost === false ? "rgba(0,0,0,0)" : "#e2e2e2";' % O)
+sub('ctx.strokeStyle = pal.ghost;', 'ctx.strokeStyle = %s.ghost === false ? "rgba(0,0,0,0)" : pal.ghost;' % O)
 sub("tail = RM ? 1 : Math.min(0.985, age);", "tail = %s.tail ?? (RM ? 1 : Math.min(0.985, age));" % O)
-sub("    for (let c = 0; c < CH; c++) {", "    for (let c = 0; c < (tail > 1e-4 ? CH : 0); c++) {")
+sub("    for (let c = CH - 1; c >= 0; c--) {", "    for (let c = (tail > 1e-4 ? CH : 0) - 1; c >= 0; c--) {")
 sub("a = RM ? 1 : 0.12 + 0.88 * Math.pow(1 - c / CH, 1.4);",
     "a = 1 - (%s.fade ?? 1) * (1 - (RM ? 1 : 0.12 + 0.88 * Math.pow(1 - c / CH, 1.4)));" % O)
 sub("DPR = Math.min(2, devicePixelRatio || 1);", "DPR = (%s && %s.dpr) || Math.min(2, devicePixelRatio || 1);" % (O, O))
-sub("ctx.strokeStyle = `rgba(${INK},${0.38 * k})`;", "ctx.strokeStyle = `rgba(${INK},${(%s.armA ?? 0.38) * k})`;" % O)
+sub("ctx.strokeStyle = `rgba(${pal.ink},${0.38 * k})`;", "ctx.strokeStyle = `rgba(${pal.ink},${(%s.armA ?? 0.38) * k})`;" % O)
 sub("ARMS = 160", "ARMS = %s.arms || 160" % O)
 sub("const len = RM ? 1 : age,", "const len = %s.len ?? (RM ? 1 : age)," % O)
-sub("      for (let c = 0; c < segs; c++) {", "      for (let c = 0; c < (len > 1e-3 ? segs : 0); c++) {")
-sub("    if (!window.__ogBlank) load(SHAPES.star(), { fresh: true });\n" if "__ogBlank" in src else "    load(SHAPES.star(), { fresh: true });\n",
-    "    load(SHAPES.star(), { fresh: true });\n")
+sub("      for (let c = segs - 1; c >= 0; c--) {", "      for (let c = (len > 1e-3 ? segs : 0) - 1; c >= 0; c--) {")
 sub("    const span = w1 - w0;\n    if (span > 60) {", """    const span = w1 - w0;
     if (window.__og.hist && span > 60) {
       // share video: the same pen-height wave, laid out under the word as it is written
@@ -27,7 +25,7 @@ sub("    const span = w1 - w0;\n    if (span > 60) {", """    const span = w1 - 
         a1 = Math.min(t, ue),
         a0 = Math.max(0, t - tail);
       if (!window.__og.still) {
-        ctx.strokeStyle = "#ececec";
+        ctx.strokeStyle = pal.axis;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(w0, wy);
@@ -39,9 +37,9 @@ sub("    const span = w1 - w0;\n    if (span > 60) {", """    const span = w1 - 
         const segs = 24,
           m = Math.max(2, Math.ceil(((a1 - a0) / ue) * span / (window.__og.still ? 0.5 : 2) / segs));
         ctx.lineWidth = 1.5;
-        for (let c = 0; c < segs; c++) {
+        for (let c = segs - 1; c >= 0; c--) {
           const a = RM ? 1 : 0.15 + 0.85 * (1 - c / segs);
-          ctx.strokeStyle = `rgba(${INK},${a})`;
+          ctx.strokeStyle = inkOver(a);
           ctx.beginPath();
           for (let k = 0; k <= m; k++) {
             const u = a1 - ((c + k / m) / segs) * (a1 - a0);
@@ -68,7 +66,7 @@ sub("      x += dx;\n      y += dy;\n    }\n", """      x += dx;
     }
     if (window.__og.arms && window.__og.ax != null) {
       // the waves past the drawn arms still move the pen: one faint arm stands in for them
-      ctx.strokeStyle = `rgba(${INK},${window.__og.armA ?? 0.38})`;
+      ctx.strokeStyle = `rgba(${pal.ink},${window.__og.armA ?? 0.38})`;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(window.__og.ax, window.__og.ay);
@@ -111,7 +109,7 @@ sub("  function start() {", '''  Object.assign(%s, {
       born = clock - period;
       draw();
       if (s.dotA > 0) {
-        ctx.fillStyle = `rgba(${INK},${s.dotA})`;
+        ctx.fillStyle = `rgba(${pal.ink},${s.dotA})`;
         ctx.beginPath();
         ctx.arc(L.cx + this.dot[0] * L.R, L.cy + this.dot[1] * L.R, 2.4, 0, TAU);
         ctx.fill();

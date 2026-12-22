@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#fafafa" />
+    <meta name="theme-color" content="#111111" />
     <script>
       (function () {
         var saved = null,
@@ -12,10 +12,9 @@
           saved = localStorage.getItem("sine-theme");
         } catch (e) {}
         var embedded = window.self !== window.top,
-          systemDark = !embedded && matchMedia("(prefers-color-scheme: dark)").matches,
-          theme = saved === "light" || saved === "dark" ? saved : systemDark ? "dark" : "light";
+          theme = saved === "light" || saved === "dark" ? saved : embedded ? "light" : "dark";
         root.setAttribute("data-theme", theme);
-        if (theme === "dark") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#111111");
+        if (theme === "light") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#fafafa");
       })();
     </script>
     <title>Sine</title>
@@ -28,22 +27,22 @@
     <meta property="og:title" content="Sine" />
     <meta property="og:description" content="Draw a shape. Hear its Fourier series." />
     <meta property="og:url" content="https://sine.gonz.co/" />
-    <meta property="og:image" content="https://sine.gonz.co/og.png?v=2" />
+    <meta property="og:image" content="https://sine.gonz.co/og.png?v=3" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
       content="The word sine written by spinning circles, with its wave below."
     />
-    <meta property="og:video" content="https://sine.gonz.co/og.mp4" />
-    <meta property="og:video:secure_url" content="https://sine.gonz.co/og.mp4" />
+    <meta property="og:video" content="https://sine.gonz.co/og.mp4?v=2" />
+    <meta property="og:video:secure_url" content="https://sine.gonz.co/og.mp4?v=2" />
     <meta property="og:video:type" content="video/mp4" />
     <meta property="og:video:width" content="1200" />
     <meta property="og:video:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Sine" />
     <meta name="twitter:description" content="Draw a shape. Hear its Fourier series." />
-    <meta name="twitter:image" content="https://sine.gonz.co/og.png?v=2" />
+    <meta name="twitter:image" content="https://sine.gonz.co/og.png?v=3" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -64,7 +63,7 @@
         />
       </svg>
     </a>
-    <button type="button" class="theme" id="theme" aria-label="Dark mode" title="Dark mode">
+    <button type="button" class="theme" id="theme" aria-label="Light mode" title="Light mode">
       <svg
         class="sun"
         viewBox="0 0 24 24"

@@ -246,9 +246,36 @@
     setN();
   }
   let morphDur = 700;
+  const CLIMB_DELAY = 260,
+    CLIMB_STEP = 120;
+  let climb = null,
+    chosenStep = +slider.value;
+  const settledStep = () => (climb ? climb.to : +slider.value);
+  function setStep(i) {
+    slider.value = String(i);
+    N = steps[i];
+    setN();
+  }
+  function climbTo(i) {
+    const now = +slider.value;
+    climb = null;
+    if (i === now) return;
+    if (RM) setStep(i);
+    else climb = { from: now, to: i, t: -CLIMB_DELAY, dur: Math.max(360, Math.abs(i - now) * CLIMB_STEP) };
+  }
+  function climbFrame(dt) {
+    if (!climb) return;
+    climb.t += dt;
+    const { from, to, dur } = climb,
+      u = Math.max(0, Math.min(1, climb.t / dur)),
+      i = Math.round(from + (to - from) * (0.5 - 0.5 * Math.cos(Math.PI * u)));
+    if (u === 1) climb = null;
+    if (i !== +slider.value) setStep(i);
+  }
   function pick(name, keepLink) {
     if (!keepLink) dropLink();
     shapeName = name;
+    climb = null;
     cueOff();
     segBtns.forEach((o) => o.setAttribute("aria-pressed", String(o.dataset.s === name)));
     custom = null;
@@ -354,13 +381,6 @@
     dirty = true;
   }
   const inkOver = (a) => `rgb(${pal.inkRgb.map((c, i) => Math.round(pal.bgRgb[i] + (c - pal.bgRgb[i]) * a))})`;
-  function savedTheme() {
-    try {
-      return localStorage.getItem("sine-theme");
-    } catch (_) {
-      return null;
-    }
-  }
   function setTheme(next, save) {
     document.documentElement.setAttribute("data-theme", next);
     if (save)
@@ -376,10 +396,6 @@
   themeBtn.addEventListener("click", () => {
     setTheme(document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light", true);
   });
-  if (window.self === window.top)
-    matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (e) => {
-      if (!savedTheme()) setTheme(e.matches ? "dark" : "light", false);
-    });
   let stroke = null,
     cursor = null;
   // "Draw here": on first load, a faint pen loops beside the words under the shape, until the
@@ -423,6 +439,7 @@
   }
   function frame(dt) {
     clock += dt;
+    climbFrame(dt);
     cueA = cueOn && clock > 400 ? Math.min(1, cueA + dt / 500) : cueOn ? 0 : Math.max(0, cueA - dt / 200);
     if (!RM) t = (t + dt / period) % 1;
     let moving = false;
@@ -647,17 +664,13 @@
       promptStop();
       pick(n);
       load(SHAPES[n](), { morph: true });
-      const i = stepFor(PRESET_PCT);
-      if (i > +slider.value) {
-        slider.value = String(i);
-        N = steps[i];
-        setN();
-      }
+      climbTo(Math.max(chosenStep, stepFor(PRESET_PCT)));
     }),
   );
   slider.addEventListener("input", () => {
-    N = steps[+slider.value];
-    setN();
+    climb = null;
+    chosenStep = +slider.value;
+    setStep(chosenStep);
   });
 
   // ---------- prompt: stream points from /api/draw and morph as they arrive ----------
@@ -851,7 +864,7 @@
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       name: custom.name,
       pts: nz.map((p) => [r(p[0]), r(p[1])]),
-      n: N,
+      n: steps[settledStep()],
     };
     shapes.unshift(x);
     if (!persist()) {
@@ -896,12 +909,9 @@
       promptStop();
       pick(null);
       showing = x.id;
-      const i = steps.indexOf(x.n);
-      if (i >= 0) {
-        N = x.n;
-        slider.value = String(i);
-      }
       load(poly(x.pts), { morph: true });
+      const i = steps.indexOf(x.n);
+      if (i >= 0) climbTo(i);
       renderSaved();
       const chip = listEl.querySelector('.item[aria-current="true"]');
       chip.focus({ preventScroll: true });
@@ -1015,7 +1025,7 @@
     }, 1800);
   }
   shareBtn.addEventListener("click", async () => {
-    const url = location.origin + location.pathname + LINK + encodeShape(target, +slider.value);
+    const url = location.origin + location.pathname + LINK + encodeShape(target, settledStep());
     if (coarse.matches && navigator.share) {
       try {
         await navigator.share({ title: "Sine", url });

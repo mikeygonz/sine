@@ -7,7 +7,7 @@ Sine's own epicycles write "sine" stroke by stroke, with its pen-height wave und
 - `path.py`: the approved letterforms, one pen path. The word plus the straight chord back to its
   start is one closed curve, and the site's FFT turns it into 255 waves (99.9% match).
 - `patch.py`: a capture copy of `app.js`. The engine, circles, arms, pen dot, trail and wave
-  styles are the site's drawing code. Hooks let a fixed clock pick how much trail and wave to
+  styles are the site's drawing code, in its default dark mode. Hooks let a fixed clock pick how much trail and wave to
   show, outline only the 10 largest circles (with one faint arm standing in for the rest), hide
   the grey target outline, and lay the wave out under the word as it is written.
 - `capture.py`: drives it in headless Chrome (600x315 CSS px at DPR 2) and screenshots each frame.
@@ -22,3 +22,5 @@ ffmpeg -framerate 60 -i /tmp/frames/f%04d.png -vf format=yuv420p -c:v libx264 -p
   -crf 20 -tune animation -profile:v high -movflags +faststart -an og.mp4
 cp /tmp/frames/f0162.png og-poster.png
 ```
+
+`index.html` points at `og.mp4?v=2` so cached link previews pick up the new video.
